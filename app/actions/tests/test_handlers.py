@@ -4,7 +4,7 @@ import respx
 
 from datetime import datetime, timezone
 from app import settings
-from app.actions.handlers import action_auth, action_pull_observations, action_fetch_farm_observations
+from app.actions.handlers import action_auth, action_pull_observations, action_fetch_farm_observations, transform
 from app.actions.configurations import AuthenticateConfig, PullObservationsConfig, PullFarmObservationsConfig
 from app.actions.client import Farm, FarmLocation, RumiUnauthorizedException, RumiNotFoundException, get_farm_observations
 
@@ -195,3 +195,13 @@ async def test_get_farm_observations_chunks_long_window(mocker):
 
     assert route.call_count == 2  # 3-day window → two 48h chunks
     assert len(result) == 4        # 2 locations per chunk × 2 chunks
+
+
+@pytest.mark.asyncio
+async def test_transform_names_the_source_but_leaves_subject_name_out_of_additional(farm_action_config):
+    observations = await transform("integration-id", farm_action_config, MOCK_ANIMALS_INFO, MOCK_FARM_LOCATIONS)
+
+    assert observations
+    for observation in observations:
+        assert observation["source_name"] == "Cow 1 (DEVICE001)"
+        assert "subject_name" not in observation["additional"]
