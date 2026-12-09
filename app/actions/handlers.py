@@ -84,7 +84,6 @@ async def transform(integration_id, farm, animals_info, observations):
                 "additional": {
                     "farm_id": farm.farm_id,
                     "farm_name": farm.farm_name,
-                    "subject_name": source_name,
                     **additional_info
                 }
             }
