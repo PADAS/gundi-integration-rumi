@@ -205,3 +205,43 @@ async def test_transform_names_the_source_but_leaves_subject_name_out_of_additio
     for observation in observations:
         assert observation["source_name"] == "Cow 1 (DEVICE001)"
         assert "subject_name" not in observation["additional"]
+
+
+@pytest.mark.parametrize("configured, expected", [(None, None), ("", None), ("  ", None), (" cow ", "cow")])
+def test_pull_config_subject_type_blank_is_empty(configured, expected):
+    data = {} if configured is None else {"subject_type": configured}
+
+    assert PullObservationsConfig.parse_obj(data).subject_type == expected
+
+
+@pytest.mark.asyncio
+async def test_action_pull_observations_passes_the_subject_type_to_each_farm(mocker, integration_v2, mock_publish_event):
+    mocker.patch('app.actions.client.get_farms', return_value=[Farm.parse_obj({"id": "farm1", "name": "Farm 1"})])
+    mocker.patch("app.services.state.IntegrationStateManager.get_state", return_value=None)
+    mocker.patch("app.services.activity_logger.publish_event", mock_publish_event)
+    trigger = mocker.patch("app.actions.handlers.trigger_action", return_value=None)
+    integration_v2.configurations[2].data = {"user_id": "user", "token": "faketoken123"}
+
+    await action_pull_observations(integration_v2, PullObservationsConfig(subject_type="cow"))
+
+    assert trigger.call_args.kwargs["config"].subject_type == "cow"
+
+
+@pytest.mark.asyncio
+async def test_transform_uses_the_configured_subject_type(farm_action_config):
+    farm_action_config.subject_type = "cow"
+
+    observations = await transform("integration-id", farm_action_config, MOCK_ANIMALS_INFO, MOCK_FARM_LOCATIONS)
+
+    assert [o["subject_type"] for o in observations] == ["cow", "cow"]
+
+
+@pytest.mark.asyncio
+async def test_transform_keeps_the_rumi_animal_type_without_a_subject_type(farm_action_config):
+    observations = await transform("integration-id", farm_action_config, MOCK_ANIMALS_INFO, MOCK_FARM_LOCATIONS)
+
+    assert [o["subject_type"] for o in observations] == ["rumi-cow", "rumi-cow"]
+
+
+def test_type_description_defaults_to_the_portal_text():
+    assert settings.INTEGRATION_TYPE_DESCRIPTION == "Cattle locations from Rumi GPS collars."

@@ -1,6 +1,7 @@
 import pydantic
 
 from datetime import datetime, timezone
+from typing import Optional
 from app.actions.core import AuthActionConfiguration, PullActionConfiguration, InternalActionConfiguration, ExecutableActionMixin
 from app.services.errors import ConfigurationNotFound
 from app.services.utils import find_config_for_action, UIOptions, FieldWithUIOptions, GlobalUISchemaOptions
@@ -29,6 +30,21 @@ class PullObservationsConfig(PullActionConfiguration):
             widget="range",  # This will be rendered ad a range slider
         )
     )
+    subject_type: Optional[str] = pydantic.Field(
+        None,
+        title="Subject type",
+        description=(
+            "The EarthRanger subject type given to cattle seen for the first time, for example cow "
+            "or bull. Leave empty to keep the Rumi animal type (rumi-cow, rumi-bull or rumi-calf). "
+            "Cattle already in EarthRanger keep their type."
+        ),
+    )
+
+    @pydantic.validator("subject_type", pre=True)
+    def _blank_subject_type_is_none(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return value or None
 
 
 class PullFarmObservationsConfig(InternalActionConfiguration):
@@ -37,6 +53,7 @@ class PullFarmObservationsConfig(InternalActionConfiguration):
     farm_id: str
     farm_name: str
     user_id: str
+    subject_type: Optional[str] = None
 
     @pydantic.validator('start', always=True)
     def parse_time_string(cls, v):

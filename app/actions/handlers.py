@@ -64,7 +64,9 @@ async def transform(integration_id, farm, animals_info, observations):
            f"{observation.official_tag} ({observation.device_name})"
         )
 
-        subject_type = f"rumi-{animal_info.get('type')}" if animal_info else "unassigned"
+        subject_type = farm.subject_type or (
+            f"rumi-{animal_info.get('type')}" if animal_info else "unassigned"
+        )
 
         additional_info = {
             key: value for key, value in animal_info.items() if value
@@ -169,6 +171,7 @@ async def action_pull_observations(integration, action_config: PullObservationsC
                     farm_id=farm.id,
                     farm_name=farm.name,
                     user_id=auth_config.user_id,
+                    subject_type=action_config.subject_type,
                 )
                 await trigger_action(integration.id, "fetch_farm_observations", config=parsed_config)
                 farms_triggered += 1
